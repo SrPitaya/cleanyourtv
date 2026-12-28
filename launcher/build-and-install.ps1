@@ -14,6 +14,7 @@
 #                             Omitted, app\build.gradle's default is used and nothing changes.
 #        [-BootListing]       builds the do-nothing BootListing receiver enabled, so Hisense's Launch Management
 #                             lists the launcher and it can be switched on there (songshan, Android 11; #3304)
+#        [-NowPlaying]        grants NowPlayingListener access even when now_playing is turned on from a theme config.json
 param(
     [string]$TvHost = $env:TV_HOST,
     [string]$StockLauncher = '',
@@ -21,7 +22,8 @@ param(
     [switch]$HomeKeyService,
     [switch]$RestoreKeyServices,
     [string]$LauncherApplicationId = $env:LAUNCHER_APPLICATION_ID,
-    [switch]$BootListing = ($env:BOOT_LISTING -eq '1')
+    [switch]$BootListing = ($env:BOOT_LISTING -eq '1'),
+    [switch]$NowPlaying = ($env:NOW_PLAYING -eq '1')
 )
 $ErrorActionPreference = 'Stop'
 # Pipe plain UTF-8 to native commands; the default here prepends a BOM that corrupts the first command.
@@ -173,12 +175,18 @@ $startCmd = if ($StockLauncher -eq 'none') { "am start -W -n $appId/${appClassPr
 $start = (& $py -I ..\tools\tv.py $startCmd) -join "`n"
 Write-Host $start
 if ($LASTEXITCODE -ne 0 -or $start -notmatch 'Status: ok' -or $start -match '(?m)^Error') { throw "the new launcher did not start (see above); $StockLauncher was left enabled" }
-@(
-    "pm grant $appId android.permission.ACCESS_FINE_LOCATION 2>/dev/null; echo location-granted",
-    "cmd notification allow_listener $appId/.NowPlayingListener 2>/dev/null; echo now-playing-granted",
+$grantNowPlaying = $NowPlaying -or [bool](Select-String -Path 'app\src\main\res\values\config.xml' -Pattern '<bool name="now_playing">\s*true\s*</bool>' -Quiet)
+$installGrants = @(
+    "pm grant $appId android.permission.ACCESS_FINE_LOCATION 2>/dev/null; echo location-granted"
+)
+if ($grantNowPlaying) {
+    $installGrants += "cmd notification allow_listener $appId/${appClassPrefix}NowPlayingListener 2>/dev/null; echo now-playing-granted"
+}
+$installGrants += @(
     "cmd package compile -m speed -f $appId",
     $disableStock
-) | & $py -I ..\tools\tv.py --batch
+)
+$installGrants | & $py -I ..\tools\tv.py --batch
 # A failed batch is not fatal here: the stock launcher may already be disabled, so fall through to the
 # Home check, which rolls back when Home is not ours.
 if ($LASTEXITCODE -ne 0) { Write-Warning "tv.py --batch failed (exit code $LASTEXITCODE); checking where Home ended up" }

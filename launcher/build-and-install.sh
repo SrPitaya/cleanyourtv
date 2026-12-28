@@ -224,9 +224,13 @@ if ! printf '%s' "$START_OUT" | grep -qF 'Status: ok' || printf '%s' "$START_OUT
   echo "ERROR: the new launcher did not start (see above); $STOCK_LAUNCHER was left enabled." >&2
   exit 1
 fi
+NOW_PLAYING_GRANT="echo now-playing-skipped"
+if [ "${NOW_PLAYING:-0}" = 1 ] || grep -qE '<bool name="now_playing">[[:space:]]*true[[:space:]]*</bool>' app/src/main/res/values/config.xml 2>/dev/null; then
+  NOW_PLAYING_GRANT="cmd notification allow_listener $APP_ID/${APP_CLASS_PREFIX}NowPlayingListener 2>/dev/null; echo now-playing-granted"
+fi
 printf '%s\n' \
   "pm grant $APP_ID android.permission.ACCESS_FINE_LOCATION 2>/dev/null; echo location-granted" \
-  "cmd notification allow_listener $APP_ID/.NowPlayingListener 2>/dev/null; echo now-playing-granted" \
+  "$NOW_PLAYING_GRANT" \
   "cmd package compile -m speed -f $APP_ID" \
   "$DISABLE_STOCK" \
   | "$PY" -I ../tools/tv.py --batch

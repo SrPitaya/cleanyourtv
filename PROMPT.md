@@ -200,6 +200,11 @@ Launcher
 - Ask how many dock slots I want (4, 5, 6 or 7), which apps, and their order; keep four if I have no
   preference. The reference launcher already supports this: use `columns` and `dock_apps` in
   `launcher/app/src/main/res/values/config.xml` or a theme's `config.json`, without adding a new layout.
+- Ask in plain language whether I want a compact "Now Playing" mini-player pill in the top bar (shows
+  what music or video is playing on apps like Spotify or YouTube, with play/pause/skip controls and OK
+  to open the app; uses Android's local notification-listener permission with no internet access, off by
+  default). Only if I say yes, set `now_playing` to `true` in `launcher/app/src/main/res/values/config.xml`
+  (or in the theme's `config.json`) so `launcher/build-and-install` grants the listener permission.
 - Design, Apple TV 4K style: pitch black background; a dock row at the bottom of the screen inside a
   slightly lighter rounded band holding the apps I pick; the rest of the apps in a grid with the same
   number of columns below that scrolls up when I press Down; one translucent "glass" highlight
@@ -239,4 +244,4 @@ Verify
 ---
 
 Expect to answer three or four checklist questions (which apps you use, the dock size and app order,
-whether to keep the voice assistant, Chromecast and firmware updates). Everything is reversible.
+whether you want the Now Playing mini-player pill, and whether to keep the voice assistant, Chromecast and firmware updates). Everything is reversible.
