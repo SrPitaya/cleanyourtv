@@ -54,15 +54,15 @@ Isolated verification of the crossed-out Wi-Fi icon (`!online`) alongside HDMI I
 ### 1. Adaptive Now Playing Pill (`NowPlaying.java`, `NowPlayingListener.java`, `ProgressRingView.java`)
 
 - **Event-driven, zero polling**: Registers a `NotificationListenerService` (`NowPlayingListener`) plus `MediaSessionManager.OnActiveSessionsChangedListener` and per-session `MediaController.Callback` instances. When idle on Home without active playback, CPU overhead is zero.
-- **Session selection**: Picks the highest-priority active session supporting standard play/pause/skip transport actions (`PLAYING` preferred over `PAUSED` or `BUFFERING`), ignoring non-controllable ghost sessions. Hides (`GONE`) automatically when playback stops or is dismissed.
-- **Progress ring (`ProgressRingView`)**: Smooth arc around the `32dp` circular thumbnail driven by `MediaMetadata.METADATA_KEY_DURATION` and `PlaybackState` position/speed while playing (`~280ms` UI frame tick only while visible and actively playing; static snapshot when paused).
-- **Zero flicker on track switches**: Coalesces rapid `MediaSession` metadata bursts when skipping tracks and latches album artwork per `pkg|title` key so newly parcelled `Bitmap` updates never flash back to the fallback app icon.
+- **Session selection**: Picks the highest-priority active session by playback state (`PLAYING` preferred over `PAUSED` or `BUFFERING`), and reads `PlaybackState.getActions()` to show only supported `⏮` and `⏭` controls. Hides (`GONE`) automatically when playback stops or is cleared.
+- **Progress ring (`ProgressRingView`)**: Smooth arc on the `30dp` ring around the `22dp` circular thumbnail driven by `MediaMetadata.METADATA_KEY_DURATION` and `PlaybackState` position/speed while playing (`1000ms` UI progress tick only while visible and actively playing; static snapshot when paused).
+- **Zero flicker on track switches**: Coalesces rapid `MediaSession` metadata bursts (`80ms`) when skipping tracks and latches album artwork per `pkg|title` key so newly parcelled `Bitmap` updates never flash back to the fallback app icon.
 - **Responsive header budgeting (`availableHeaderDp`)**: Measures horizontal space left by visible right-hand top-bar buttons:
   - **Normal header (`>= 456dp` available)**: shows circular art + up to `150dp` track title when idle; expands on focus to include supported `⏮`, `⏯`, and `⏭` buttons (`42dp` height).
   - **Tight header (`< 456dp` available while idle)**: hides the inline title and collapses to a `42dp` circular art+ring pill so the date never clips.
   - **Focused under tight header**: restores `⏮ ⏯ ⏭` controls, and keeps a `90dp` single-line marquee title down to `370dp` available width (collapsing title below `370dp`).
 - **Remote navigation**:
-  - `OK` on the pill opens the playing app via `MediaController.getSessionActivity()` (falling back to `PackageManager.getLeanbackLaunchIntentForPackage` / `getLaunchIntentForPackage`).
+  - `OK` on the pill opens the playing app via `MediaController.getSessionActivity()` (falling back to `PackageManager.getLaunchIntentForPackage` / `getLeanbackLaunchIntentForPackage`).
   - **DPAD Right** moves smoothly into `⏮` -> `⏯` -> `⏭` -> first visible right-side top button (never hardcoded).
   - **DPAD Down** from anywhere inside the pill returns directly to the last focused app tile in the dock or grid (`lastFocused`).
   - **DPAD Left** from the first visible right-side top button moves straight into the last visible media control (e.g., `⏭`) so the user doesn't have to overshoot to the title container first.
@@ -109,7 +109,7 @@ adb shell settings get secure enabled_notification_listeners
 
 ```bash
 # Python repository / asset / config consistency tests
-py -3 -m unittest
+py -3 -m unittest discover -s tests
 
 # Android unit tests, Lint, and Release APK
 cd launcher
