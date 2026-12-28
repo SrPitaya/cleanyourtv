@@ -187,6 +187,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     /** config show_inputs_pill: false keeps the Inputs pill hidden even when the TV has inputs. */
     private boolean showInputsPill = true;
     private TextView btnWifi;
+    /** Compact MediaSession-backed Now Playing pill controller, null when cfg.nowPlaying is false. */
+    private NowPlaying nowPlaying;
     /** The network pill's icon as last set, so a refresh that changes nothing does not lay the top bar out again. */
     private int wifiIcon;
     /** The pills have been filled in once; later resumes refresh them after the first frame. */
@@ -587,6 +589,19 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             clockRow.addOnLayoutChangeListener(centerGreeting);
         }
         btnWifi = findViewById(R.id.btnWifi);
+        if (cfg.nowPlaying) {
+            nowPlaying = new NowPlaying(this, handler, root, new NowPlaying.Host() {
+                @Override
+                public void focusDockFromPill() {
+                    focusTile(singleRow ? lastFocused : lastFocused % COLUMNS);
+                }
+
+                @Override
+                public View nextRightView() {
+                    return nextRightOfPill();
+                }
+            });
+        }
         shamsiDate = findViewById(R.id.shamsiDate);
         stats = findViewById(R.id.stats);
         raceCalendar = cfg.raceCalendar;
@@ -939,7 +954,13 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             int firstButton = btnInputs.getVisibility() == View.VISIBLE ? R.id.btnInputs : firstTopButton().getId();
             int leftButton = rtlMenuBar ? R.id.btnSettings : firstButton;
             int rightButton = rtlMenuBar ? firstButton : R.id.btnSettings;
-            if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT) return v.getId() == leftButton;
+            if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT) {
+                if (!rtlMenuBar && nowPlaying != null && v == nextRightOfPill()
+                        && nowPlaying.focusFromRight()) {
+                    return true;
+                }
+                return v.getId() == leftButton;
+            }
             return keyCode == KeyEvent.KEYCODE_DPAD_RIGHT && v.getId() == rightButton;
         };
         btnInputs.setOnKeyListener(pillKeys);
@@ -1141,6 +1162,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             return;
         }
         restartIdleClock();
+        if (nowPlaying != null) handler.post(nowPlaying::start);
         promptsPaused = false;
         if (grid.getAdapter() == null) grid.setAdapter(adapter);   // dropped by onTrimMemory
         switch (tileRefresh.onResume(packagesChangedSinceRebuild())) {
@@ -1333,6 +1355,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     public void onUserInteraction() {
         super.onUserInteraction();
         restartIdleClock();
+        if (nowPlaying != null) handler.post(nowPlaying::start);
     }
 
     private void restartIdleClock() {
@@ -1360,6 +1383,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         handler.removeCallbacks(openWhenOnline);
         startPending = null;   // leaving Home before the network came back: the boot's app stays closed
         stopStats();
+        if (nowPlaying != null) nowPlaying.stop();
         if (gameDay != null) gameDay.stop();
         handler.removeCallbacks(turnTick);
         if (lamp != null) lamp.stop();
@@ -1505,6 +1529,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         if (resumed && event.getKeyCode() >= 1000 && RemoteKeys.handle(this, event, homeAppKeys.get(event.getKeyCode()),
                 homeHoldAppKeys.get(event.getKeyCode()))) return true;
         if (handleSettingsKey(event)) return true;
+        if (!reordering && resumed && nowPlaying != null && nowPlaying.onMediaKey(event)) return true;
         if (holdOk(event)) return true;
         if (tileMenuEnabled && !reordering && openPopup == null && cardPrompt == null
                 && event.getKeyCode() == KeyEvent.KEYCODE_MENU) {
@@ -2637,6 +2662,18 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                 + (clock.getHeight() - buttons.getHeight()) / 2f);
         clockRow.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> align.run());
         buttons.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> align.run());
+    }
+
+    /** First visible focusable top-bar view to the right of nowPlayingPill. */
+    private View nextRightOfPill() {
+        if (nowPlaying == null) return null;
+        ViewGroup bar = findViewById(R.id.topButtons);
+        int idx = bar.indexOfChild(nowPlaying.pillView());
+        for (int i = idx + 1; i < bar.getChildCount(); i++) {
+            View child = bar.getChildAt(i);
+            if (child.getVisibility() == View.VISIBLE && child.isFocusable()) return child;
+        }
+        return null;
     }
 
     /** The first top-bar button after Inputs that is shown, in bar order (top_bar_apps, the network pill, ...); Settings is always there. */
