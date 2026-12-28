@@ -23,6 +23,8 @@
   📖 <a href="https://cleanyour.tv/story">The story so far: how a fix for my parents' TV became CleanYourTV</a>
 </p>
 
+> **Fork edition — Now Playing Pill & Icon-Only Top Bar:** This fork adds an adaptive **Now Playing** mini-player pill in the top bar plus round icon-only top buttons with stateful offline Wi-Fi (`ic_wifi_off`) and VPN shield (`ic_vpn` / `ic_vpn_off`) icons out of the box. See **[FORK.md](FORK.md)** for full behavior, screenshots, and permissions.
+
 ## Start here
 
 | You have | Go to |

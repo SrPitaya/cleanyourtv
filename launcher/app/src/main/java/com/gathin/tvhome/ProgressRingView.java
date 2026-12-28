@@ -22,11 +22,7 @@ final class ProgressRingView extends View {
 
     private float progress = 0f;
     private boolean playing = false;
-    private float strokePx;
-
-    public ProgressRingView(Context context) {
-        this(context, null);
-    }
+    private final float strokePx;
 
     public ProgressRingView(Context context, AttributeSet attrs) {
         this(context, attrs, 0);
@@ -46,7 +42,7 @@ final class ProgressRingView extends View {
         arcPaint.setColor(COLOR_PAUSED);
     }
 
-    public void setProgress(float fraction, boolean isPlaying) {
+    void setProgress(float fraction, boolean isPlaying) {
         float clamped = Math.max(0f, Math.min(1f, fraction));
         if (clamped == progress && isPlaying == playing) return;
         progress = clamped;

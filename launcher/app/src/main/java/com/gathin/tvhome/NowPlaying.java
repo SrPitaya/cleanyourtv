@@ -16,6 +16,7 @@ import android.os.Handler;
 import android.os.SystemClock;
 import android.view.KeyEvent;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.ViewOutlineProvider;
 import android.widget.ImageButton;
 import android.widget.ImageView;
@@ -65,10 +66,13 @@ final class NowPlaying {
 
     private final MediaSessionManager manager;
     private final ComponentName listenerComponent;
+    private final float density;
     private final Map<MediaSession.Token, SessionEntry> sessions = new HashMap<>();
 
     private MediaController active;
     private String lastTrackKey = "";
+    private int titleMaxWidthPx = -1;
+    private int pillEndPadPx = -1;
     private boolean hasArt;
     private boolean resumed;
     private boolean canPrev;
@@ -82,11 +86,55 @@ final class NowPlaying {
     private final Runnable syncControls = new Runnable() {
         @Override
         public void run() {
-            boolean focused = hasAnyFocus();
-            controlsWrap.setVisibility(focused ? View.VISIBLE : View.GONE);
-            if (focused) titleView.setSelected(true);
+            applyLayout(hasAnyFocus());
         }
     };
+
+    private int dp(int value) {
+        return Math.round(value * density);
+    }
+
+    private int availableHeaderDp() {
+        View parent = (View) pill.getParent();
+        if (!(parent instanceof ViewGroup)) return Integer.MAX_VALUE;
+        View header = (View) parent.getParent();
+        if (header == null || header.getWidth() == 0) return Integer.MAX_VALUE;
+        ViewGroup bar = (ViewGroup) parent;
+        int siblingWidth = 0;
+        int gap = dp(10);
+        for (int i = bar.indexOfChild(pill) + 1; i < bar.getChildCount(); i++) {
+            View child = bar.getChildAt(i);
+            if (child.getVisibility() != View.VISIBLE) continue;
+            int w = child.getWidth();
+            if (w == 0) {
+                child.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED);
+                w = child.getMeasuredWidth();
+            }
+            siblingWidth += w + gap;
+        }
+        return Math.round((header.getWidth() - siblingWidth) / density);
+    }
+
+    private void applyLayout(boolean focused) {
+        int availDp = availableHeaderDp();
+        boolean tight = availDp < 456;
+        boolean omitTitle = (!focused && tight) || (focused && availDp < 370);
+        int titleVis = omitTitle ? View.GONE : View.VISIBLE;
+        if (titleView.getVisibility() != titleVis) titleView.setVisibility(titleVis);
+        int maxW = dp(tight ? 90 : 150);
+        if (maxW != titleMaxWidthPx) {
+            titleMaxWidthPx = maxW;
+            titleView.setMaxWidth(maxW);
+        }
+        int endPad = dp(omitTitle ? (focused ? 8 : 6) : 12);
+        if (endPad != pillEndPadPx) {
+            pillEndPadPx = endPad;
+            pill.setPaddingRelative(dp(6), 0, endPad, 0);
+        }
+        int ctrlVis = focused ? View.VISIBLE : View.GONE;
+        if (controlsWrap.getVisibility() != ctrlVis) controlsWrap.setVisibility(ctrlVis);
+        if (!omitTitle) titleView.setSelected(true);
+    }
 
     private final Runnable progressTick = new Runnable() {
         @Override
@@ -115,6 +163,7 @@ final class NowPlaying {
         this.btnNext = root.findViewById(R.id.btnMediaNext);
         this.listenerComponent = new ComponentName(ctx, NowPlayingListener.class);
         this.manager = ctx.getSystemService(MediaSessionManager.class);
+        this.density = ctx.getResources().getDisplayMetrics().density;
         wireViews();
     }
 
@@ -212,13 +261,14 @@ final class NowPlaying {
     }
 
     void start() {
+        if (resumed || manager == null) return;
         resumed = true;
-        if (manager == null) return;
         try {
             manager.addOnActiveSessionsChangedListener(sessionsListener, listenerComponent);
             syncSessions(manager.getActiveSessions(listenerComponent));
         } catch (SecurityException ignored) {
             // NotificationListenerService permission not granted yet via ADB.
+            resumed = false;
             pill.setVisibility(View.GONE);
         }
     }
@@ -347,22 +397,18 @@ final class NowPlaying {
     private void render() {
         handler.removeCallbacks(progressTick);
         pickActive();
-        if (active == null) {
-            lastTrackKey = "";
-            hasArt = false;
-            pill.setVisibility(View.GONE);
-            return;
-        }
-        PlaybackState state = active.getPlaybackState();
+        PlaybackState state = active != null ? active.getPlaybackState() : null;
         int st = state != null ? state.getState() : PlaybackState.STATE_NONE;
-        if (st == PlaybackState.STATE_NONE || st == PlaybackState.STATE_STOPPED) {
+        if (st != PlaybackState.STATE_PLAYING
+                && st != PlaybackState.STATE_PAUSED
+                && st != PlaybackState.STATE_BUFFERING) {
             lastTrackKey = "";
             hasArt = false;
             pill.setVisibility(View.GONE);
             return;
         }
         boolean isPlaying = st == PlaybackState.STATE_PLAYING;
-        long actions = state != null ? state.getActions() : 0L;
+        long actions = state.getActions();
         canPrev = (actions & PlaybackState.ACTION_SKIP_TO_PREVIOUS) != 0;
         canNext = (actions & PlaybackState.ACTION_SKIP_TO_NEXT) != 0;
         if (!canPrev && btnPrev.isFocused()) btnPlayPause.requestFocus();
@@ -412,8 +458,10 @@ final class NowPlaying {
         }
 
         btnPlayPause.setImageResource(isPlaying ? R.drawable.ic_pause : R.drawable.ic_play);
-        controlsWrap.setVisibility(hasAnyFocus() ? View.VISIBLE : View.GONE);
-        pill.setVisibility(View.VISIBLE);
+        boolean wasHidden = pill.getVisibility() != View.VISIBLE;
+        if (wasHidden) pill.setVisibility(View.VISIBLE);
+        applyLayout(hasAnyFocus());
+        if (wasHidden || availableHeaderDp() == Integer.MAX_VALUE) pill.post(syncControls);
         updateRing();
         if (resumed && isPlaying) {
             handler.postDelayed(progressTick, PROGRESS_MS);

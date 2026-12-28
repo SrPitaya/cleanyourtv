@@ -47,9 +47,9 @@ final class VpnBadge extends ReplacementSpan {
         return vpnUp ? PILL_UP : vpnAppInstalled ? PILL_OFF : PILL_HIDDEN;
     }
 
-    /** icon_only_vpn: the closed lock while a VPN is up, the open lock while none is. */
+    /** icon_only_vpn: the shield VPN emblem while a VPN is up, the slashed shield while none is. */
     static int iconOnlyLock(boolean up) {
-        return up ? R.drawable.ic_lock : R.drawable.ic_lock_open;
+        return up ? R.drawable.ic_vpn : R.drawable.ic_vpn_off;
     }
 
     /**

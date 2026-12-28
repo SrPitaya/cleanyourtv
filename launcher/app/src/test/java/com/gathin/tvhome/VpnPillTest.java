@@ -19,8 +19,8 @@ public class VpnPillTest {
 
     @Test
     public void iconOnlyShowsTheClosedLockOnlyWhileUp() {
-        assertEquals(R.drawable.ic_lock, VpnBadge.iconOnlyLock(true));
-        assertEquals(R.drawable.ic_lock_open, VpnBadge.iconOnlyLock(false));
+        assertEquals(R.drawable.ic_vpn, VpnBadge.iconOnlyLock(true));
+        assertEquals(R.drawable.ic_vpn_off, VpnBadge.iconOnlyLock(false));
     }
 
     @Test

@@ -200,20 +200,18 @@ Launcher
 - Ask how many dock slots I want (4, 5, 6 or 7), which apps, and their order; keep four if I have no
   preference. The reference launcher already supports this: use `columns` and `dock_apps` in
   `launcher/app/src/main/res/values/config.xml` or a theme's `config.json`, without adding a new layout.
-- Ask in plain language whether I want a compact "Now Playing" mini-player pill in the top bar (shows
-  what music or video is playing on apps like Spotify or YouTube, with play/pause/skip controls and OK
-  to open the app; uses Android's local notification-listener permission with no internet access, off by
-  default). Only if I say yes, set `now_playing` to `true` in `launcher/app/src/main/res/values/config.xml`
-  (or in the theme's `config.json`) so `launcher/build-and-install` grants the listener permission.
 - Design, Apple TV 4K style: pitch black background; a dock row at the bottom of the screen inside a
   slightly lighter rounded band holding the apps I pick; the rest of the apps in a grid with the same
   number of columns below that scrolls up when I press Down; one translucent "glass" highlight
   that springs from tile to tile instead of per-tile borders; the focused tile scales up slightly and
   shows its name underneath; above the dock, the focused dock app's name in large light type with an
-  ambient glow in a colour sampled from its banner; frosted pill buttons top right for Inputs, Wi-Fi
-  (showing the network name) and Settings; a greeting, a large thin clock and the date top left in a
-  downloaded open-licence typeface such as Outfit. Inputs opens a compact glass dropdown under the pill
-  listing the HDMI ports, AV and Live TV, switching via the TV input framework.
+  ambient glow in a colour sampled from its banner; top right keeps the fork's built-in compact
+  Now Playing pill alongside round icon-only frosted buttons for Inputs, Wi-Fi (with offline icon),
+  VPN (shield icon when configured) and Settings (`now_playing` and `icon_only_*` are already enabled in
+  `config.xml`, and `launcher/build-and-install` grants the local listener permission automatically); a
+  greeting, a large thin clock and the date top left in a downloaded open-licence typeface such as Outfit.
+  Inputs opens a compact glass dropdown under the pill listing the HDMI ports, AV and Live TV, switching
+  via the TV input framework.
 - Make D-pad navigation deterministic: Up/Down move exactly one row, Up from the dock goes to the top
   bar, the ends of the top bar don't fall through to tiles. Remember the last focused tile.
 - Keep it light: the TV has about 1 GB of RAM. No blur, no video, no network polling.
@@ -244,4 +242,4 @@ Verify
 ---
 
 Expect to answer three or four checklist questions (which apps you use, the dock size and app order,
-whether you want the Now Playing mini-player pill, and whether to keep the voice assistant, Chromecast and firmware updates). Everything is reversible.
+whether to keep the voice assistant, Chromecast and firmware updates). Everything is reversible.
