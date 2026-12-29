@@ -212,6 +212,10 @@ Launcher
   greeting, a large thin clock and the date top left in a downloaded open-licence typeface such as Outfit.
   Inputs opens a compact glass dropdown under the pill listing the HDMI ports, AV and Live TV, switching
   via the TV input framework.
+- If Backdrop or the stock screensaver is disabled and the user has no other screensaver, offer setting the
+  launcher's built-in clock (`settings put secure screensaver_components com.gathin.tvhome/.ClockDream` and
+  `settings put secure screensaver_enabled 1`) so idle playback does not leave Android without a
+  screensaver and trigger an unwanted screen-off.
 - Make D-pad navigation deterministic: Up/Down move exactly one row, Up from the dock goes to the top
   bar, the ends of the top bar don't fall through to tiles. Remember the last focused tile.
 - Keep it light: the TV has about 1 GB of RAM. No blur, no video, no network polling.
